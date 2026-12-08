@@ -7,6 +7,19 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+    <!-- INITIAL PAGE LOADER -->
+    <div
+      class="page-loader"
+      id="page-loader"
+      aria-label="Loading website"
+      role="status"
+    >
+      <div class="loader-inner">
+        <span class="loader-name">E.M. CLARK</span>
+        <span class="loader-line"><span class="loader-progress"></span></span>
+        <span class="loader-caption">LOADING PORTFOLIO</span>
+      </div>
+    </div>
     <!-- NAVIGATION -->
 
     <header class="navbar">
@@ -25,12 +38,19 @@
     <section id="home" class="hero">
       <div class="hero-text">
         <p class="eyebrow">WELCOME</p>
-        <h1>Emma Clark</h1>
+        <h1>E.M. Clark</h1>
         <p class="hero-subtitle">Packaging Designer</p>
       </div>
       <div class="hero-image">
         <div class="image-placeholder">
-          <img class="hero-img-image" src="images/heroimage.png" alt="" />
+          <img
+            class="hero-img-image"
+            loading="eager"
+            fetchpriority="high"
+            decoding="async"
+            src="images/heroimage.png"
+            alt=""
+          />
         </div>
       </div>
     </section>
@@ -69,8 +89,8 @@
         <!-- TITLE -->
 
         <div class="project-panel title-panel">
-          <video class="project-video" muted playsinline preload="auto">
-            <source src="videos/evara/evaravideo2.mp4" type="video/mp4" />
+          <video class="project-video" muted playsinline preload="none">
+            <source data-src="videos/evara/evaravideo2.mp4" type="video/mp4" />
           </video>
           <div class="video-overlay"></div>
           <div class="title-content">
@@ -85,52 +105,70 @@
           <div class="panel-label">GALLERY</div>
           <div class="gallery-content">
             <img
+              decoding="async"
+              loading="lazy"
               src="images/evara/RainAndBox.png"
               alt="Flight Fuel packaging"
               style="filter: brightness(110%)"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/evara/MossAndBox.png"
               alt="Flight Fuel packaging"
               style="filter: brightness(110%)"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/evara/ForestAndBox.png"
               alt="Flight Fuel packaging"
               style="filter: brightness(110%)"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/evara/AfterRainCloseUp.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/evara/Forest1Evara.png"
               alt="Flight Fuel packaging"
               style="filter: brightness(160%)"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/evara/RainEvara.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/evara/MossEvara.png"
               alt="Flight Fuel packaging"
               style="filter: brightness(150%)"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/evara/EvaraBackOfBox.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
 
             <img
+              decoding="async"
+              loading="lazy"
               src="images/evara/EvaraDielines.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
@@ -169,8 +207,8 @@
         <!-- TITLE -->
 
         <div class="project-panel title-panel">
-          <video class="project-video" muted playsinline preload="auto">
-            <source src="images/kaivora/0001-0260.mp4" type="video/mp4" />
+          <video class="project-video" muted playsinline preload="none">
+            <source data-src="images/kaivora/0001-0260.mp4" type="video/mp4" />
           </video>
           <div class="video-overlay"></div>
           <div class="title-content">
@@ -185,32 +223,44 @@
           <div class="panel-label">GALLERY</div>
           <div class="gallery-content">
             <img
+              decoding="async"
+              loading="lazy"
               src="images/kaivora/KaivoraStand4K 2.png"
               alt="Kaivora packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/kaivora/KaivoraBoxShot4K 2.png"
               alt="Kaivora packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/kaivora/KaivoraBoxandCompact4K 2.png"
               alt="Kaivora packaging"
               class="gallery-item"
             />
 
             <img
+              decoding="async"
+              loading="lazy"
               src="images/kaivora/KaivoraOpenAndClosed4K 2.png"
               alt="Kaivora packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/kaivora/KaivoraButterfly4K 3.png"
               alt="Kaivora packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/kaivora/KaivoraDielines.png"
               alt="Kaivora packaging"
               class="gallery-item"
@@ -260,6 +310,8 @@
         <!-- TITLE -->
         <div class="project-panel title-panel">
           <img
+            decoding="async"
+            loading="lazy"
             class="project-image"
             src="images/vespere/VespereHeroImage.png"
             alt=""
@@ -277,36 +329,50 @@
           <div class="panel-label">GALLERY</div>
           <div class="gallery-content">
             <img
+              decoding="async"
+              loading="lazy"
               src="images/vespere/FrontSpeaker4K4.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/vespere/SideSpeaker4K5.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/vespere/SpeakerOpenPackage.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/vespere/SpeakerBack4K.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/vespere/SpeakerBackNoCover4K.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/vespere/SpeakerBackNoCoverNoSleeve4K.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/vespere/ButtonsCloseUp.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
@@ -346,9 +412,9 @@
         <!-- TITLE -->
 
         <div class="project-panel title-panel">
-          <video class="project-video" muted playsinline preload="auto">
+          <video class="project-video" muted playsinline preload="none">
             <source
-              src="videos/fastfuel/FlightFuelRed3604K.mp4"
+              data-src="videos/fastfuel/FlightFuelRed3604K.mp4"
               type="video/mp4"
             />
           </video>
@@ -365,32 +431,66 @@
           <div class="panel-label">GALLERY</div>
           <div class="gallery-content">
             <img
+              decoding="async"
+              loading="lazy"
+              src="images/flightfuel/FlightFuelBench4K 2.png"
+              alt="Flight Fuel packaging"
+              class="gallery-item"
+            />
+            <img
+              decoding="async"
+              loading="lazy"
+              src="images/flightfuel/FlightfuelBenchPink4K 2.png"
+              alt="Flight Fuel packaging"
+              class="gallery-item"
+            />
+            <img
+              decoding="async"
+              loading="lazy"
               src="images/flightfuel/Grape.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/flightfuel/SourCherry.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/flightfuel/Lime.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
             <img
+              decoding="async"
+              loading="lazy"
               src="images/flightfuel/Passionfruit.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
+
             <img
+              decoding="async"
+              loading="lazy"
+              src="images/flightfuel/WildStrawberry.png"
+              alt="Flight Fuel packaging"
+              class="gallery-item"
+            />
+            <img
+              decoding="async"
+              loading="lazy"
               src="images/flightfuel/BlueYuzu.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
             <img
-              src="images/flightfuel/WildStrawberry.png"
+              decoding="async"
+              loading="lazy"
+              src="images/flightfuel/FlightFuelSpoon4K.png"
               alt="Flight Fuel packaging"
               class="gallery-item"
             />
@@ -435,32 +535,51 @@
 
       <div class="other-work-grid">
         <img
+          decoding="async"
+          loading="lazy"
           src="images/arua/AuraProductShot4K2.png"
           alt="Design work"
           class="gallery-item"
         />
         <img
+          decoding="async"
+          loading="lazy"
           src="images/arua/AuraStackedProductShot4K.png"
           alt="Design work"
           class="gallery-item"
         />
         <img
+          decoding="async"
+          loading="lazy"
           src="images/arua/AuraBackofPackage.png"
           alt="Design work"
           class="gallery-item"
         />
         <img
+          decoding="async"
+          loading="lazy"
           src="images/awoo/AwooPackaging.png"
           alt="Design work"
           class="gallery-item"
         />
         <img
+          decoding="async"
+          loading="lazy"
           src="images/awoo/AwooBoard.png"
           alt="Design work"
           class="gallery-item"
         />
         <img
-          src="images/orsina/OrsinaBathroomShot.png"
+          decoding="async"
+          loading="lazy"
+          src="images/RR/RRNew4k.png"
+          alt="Orieltà packaging"
+          class="gallery-item"
+        />
+        <img
+          decoding="async"
+          loading="lazy"
+          src="images/RR/RRCloseUp.png"
           alt="Orieltà packaging"
           class="gallery-item"
         />

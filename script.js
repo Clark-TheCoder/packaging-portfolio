@@ -1,6 +1,68 @@
-const projects = document.querySelectorAll(".project");
+/* PAGE LOADER
+   The loader waits for the document and the hero image, not the entire gallery.
+   Gallery images are lazy-loaded, so waiting for all of them would defeat the purpose.
+*/
 
-// Project title videos
+(() => {
+  const loader = document.getElementById("page-loader");
+  if (!loader) return;
+
+  const startedAt = performance.now();
+  const minimumDisplayTime = 450;
+  const maximumDisplayTime = 3500;
+  let hasHidden = false;
+
+  function hideLoader() {
+    if (hasHidden) return;
+    hasHidden = true;
+
+    const elapsed = performance.now() - startedAt;
+    const remaining = Math.max(0, minimumDisplayTime - elapsed);
+
+    window.setTimeout(() => {
+      loader.classList.add("is-hidden");
+      loader.setAttribute("aria-hidden", "true");
+
+      window.setTimeout(() => {
+        loader.remove();
+      }, 650);
+    }, remaining);
+  }
+
+  function waitForHeroImage() {
+    const heroImage = document.querySelector(".hero-img-image");
+
+    if (!heroImage) {
+      hideLoader();
+      return;
+    }
+
+    if (heroImage.complete) {
+      hideLoader();
+      return;
+    }
+
+    heroImage.addEventListener("load", hideLoader, { once: true });
+    heroImage.addEventListener("error", hideLoader, { once: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", waitForHeroImage, {
+      once: true,
+    });
+  } else {
+    waitForHeroImage();
+  }
+
+  // Never leave the visitor staring at the loader if an image is unusually slow.
+  window.setTimeout(hideLoader, maximumDisplayTime);
+})();
+
+/* PROJECT TITLE VIDEOS
+   Videos are not requested until the visitor hovers over a title panel.
+*/
+
+const projects = document.querySelectorAll(".project");
 
 projects.forEach((project) => {
   const titlePanel = project.querySelector(".title-panel");
@@ -14,47 +76,54 @@ projects.forEach((project) => {
   let reverseFrame = null;
   let reverseLastTime = null;
   let loaded = false;
+  let forwardFrame = null;
 
   video.muted = true;
   video.defaultMuted = true;
   video.playsInline = true;
-  video.preload = "auto";
+  video.preload = "none";
   video.setAttribute("muted", "");
   video.setAttribute("playsinline", "");
 
-  // Hide the title text
   function hideTitle() {
-    if (titleContent) {
-      titleContent.style.opacity = "0";
-    }
+    if (titleContent) titleContent.style.opacity = "0";
   }
 
-  // Show the title text
   function showTitle() {
-    if (titleContent) {
-      titleContent.style.opacity = "1";
-    }
+    if (titleContent) titleContent.style.opacity = "1";
   }
 
-  // Load the video
   function loadVideo() {
     if (loaded) return;
+
+    const source = video.querySelector("source");
+    if (!source) return;
+
+    const deferredSource = source.dataset.src;
+    if (deferredSource) {
+      source.src = deferredSource;
+      delete source.dataset.src;
+    }
 
     loaded = true;
     video.load();
   }
 
-  // Stop the reverse animation
   function stopReverse() {
     if (reverseFrame !== null) {
       cancelAnimationFrame(reverseFrame);
       reverseFrame = null;
     }
-
     reverseLastTime = null;
   }
 
-  // Start the video forward
+  function stopForward() {
+    if (forwardFrame !== null) {
+      cancelAnimationFrame(forwardFrame);
+      forwardFrame = null;
+    }
+  }
+
   function startForward() {
     if (!hovering) return;
 
@@ -62,9 +131,8 @@ projects.forEach((project) => {
       video.readyState < 2 ||
       !Number.isFinite(video.duration) ||
       video.duration <= 0
-    ) {
+    )
       return;
-    }
 
     if (video.currentTime >= video.duration - 0.05) {
       startReverse();
@@ -85,14 +153,15 @@ projects.forEach((project) => {
     }
   }
 
-  // Move the video forward manually
   function startManualForward() {
     if (!hovering || reversing) return;
 
+    stopForward();
     let lastTime = null;
 
     function frame(timestamp) {
       if (!hovering || reversing) {
+        forwardFrame = null;
         return;
       }
 
@@ -101,16 +170,13 @@ projects.forEach((project) => {
         !Number.isFinite(video.duration) ||
         video.duration <= 0
       ) {
-        requestAnimationFrame(frame);
+        forwardFrame = requestAnimationFrame(frame);
         return;
       }
 
-      if (lastTime === null) {
-        lastTime = timestamp;
-      }
+      if (lastTime === null) lastTime = timestamp;
 
       let delta = (timestamp - lastTime) / 1000;
-
       lastTime = timestamp;
       delta = Math.min(delta, 0.05);
 
@@ -118,29 +184,27 @@ projects.forEach((project) => {
 
       if (video.currentTime >= video.duration - 0.02) {
         video.currentTime = video.duration;
+        forwardFrame = null;
         startReverse();
         return;
       }
 
-      requestAnimationFrame(frame);
+      forwardFrame = requestAnimationFrame(frame);
     }
 
-    requestAnimationFrame(frame);
+    forwardFrame = requestAnimationFrame(frame);
   }
 
-  // Start the video backwards
   function startReverse() {
     if (!hovering) return;
 
     video.pause();
-
+    stopForward();
     reversing = true;
     stopReverse();
-
     reverseFrame = requestAnimationFrame(reverseVideo);
   }
 
-  // Move the video backwards
   function reverseVideo(timestamp) {
     if (!hovering || !reversing) {
       stopReverse();
@@ -156,12 +220,9 @@ projects.forEach((project) => {
       return;
     }
 
-    if (reverseLastTime === null) {
-      reverseLastTime = timestamp;
-    }
+    if (reverseLastTime === null) reverseLastTime = timestamp;
 
     let delta = (timestamp - reverseLastTime) / 1000;
-
     reverseLastTime = timestamp;
     delta = Math.min(delta, 0.05);
 
@@ -172,49 +233,33 @@ projects.forEach((project) => {
       reversing = false;
       stopReverse();
 
-      if (hovering) {
-        startForward();
-      }
-
+      if (hovering) startForward();
       return;
     }
 
     reverseFrame = requestAnimationFrame(reverseVideo);
   }
 
-  // Start the video when it is ready
   video.addEventListener("loadedmetadata", () => {
-    video.currentTime = 0;
+    try {
+      video.currentTime = 0;
+    } catch (error) {}
 
-    if (hovering) {
-      startForward();
-    }
+    if (hovering) startForward();
   });
 
-  // Start playback when the video can play
   video.addEventListener("canplay", () => {
-    if (hovering && !reversing) {
-      startForward();
-    }
+    if (hovering && !reversing) startForward();
   });
 
-  // Start reversing when the video reaches the end
   video.addEventListener("ended", () => {
-    if (hovering) {
-      startReverse();
-    }
+    if (hovering) startReverse();
   });
 
-  // Reload the video if something goes wrong
   video.addEventListener("error", () => {
     loaded = false;
-
-    if (hovering) {
-      loadVideo();
-    }
   });
 
-  // Start the video when the mouse enters
   titlePanel.addEventListener("mouseenter", () => {
     hovering = true;
     reversing = false;
@@ -227,17 +272,16 @@ projects.forEach((project) => {
       video.readyState >= 2 &&
       Number.isFinite(video.duration) &&
       video.duration > 0
-    ) {
+    )
       startForward();
-    }
   });
 
-  // Reset the video when the mouse leaves
   titlePanel.addEventListener("mouseleave", () => {
     hovering = false;
     reversing = false;
 
     stopReverse();
+    stopForward();
     video.pause();
     showTitle();
 
@@ -246,29 +290,48 @@ projects.forEach((project) => {
     } catch (error) {}
   });
 
-  // Load the video when the page opens
-  loadVideo();
+  // Touch devices do not have hover. Load the title video shortly before
+  // its project scrolls into view so the panel still has a visual on mobile.
+  if (
+    window.matchMedia("(hover: none)").matches &&
+    "IntersectionObserver" in window
+  ) {
+    const videoObserver = new IntersectionObserver(
+      (entries, observer) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            loadVideo();
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: "200px 0px" },
+    );
+
+    videoObserver.observe(titlePanel);
+  }
 });
 
-// Mobile navigation
+/* MOBILE NAVIGATION */
 
 const menuButton = document.querySelector(".menu-button");
 const navLinks = document.querySelector(".nav-links");
 
-// Open and close the mobile menu
 if (menuButton && navLinks) {
   menuButton.addEventListener("click", () => {
-    navLinks.classList.toggle("active");
+    const isOpen = navLinks.classList.toggle("active");
+    menuButton.setAttribute("aria-expanded", String(isOpen));
   });
 
   navLinks.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => {
       navLinks.classList.remove("active");
+      menuButton.setAttribute("aria-expanded", "false");
     });
   });
 }
 
-// Gallery lightbox
+/* GALLERY LIGHTBOX */
 
 const lightbox = document.getElementById("lightbox");
 const lightboxContent = document.getElementById("lightbox-content");
@@ -280,16 +343,13 @@ let lightboxVideo = null;
 let lightboxPlayingForward = true;
 let activeGalleryPanel = null;
 
-// Open a gallery item
-
 galleryItems.forEach((item) => {
-  item.addEventListener("click", () => {
-    openLightbox(item);
-  });
+  item.addEventListener("click", () => openLightbox(item));
 });
 
-// Open the lightbox
 function openLightbox(item) {
+  if (!lightbox || !lightboxContent) return;
+
   const galleryPanel = item.closest(".gallery-panel");
 
   if (galleryPanel) {
@@ -297,19 +357,20 @@ function openLightbox(item) {
     galleryPanel.classList.add("gallery-active");
   }
 
-  cancelAnimationFrame(lightboxAnimationFrame);
+  if (lightboxAnimationFrame !== null) {
+    cancelAnimationFrame(lightboxAnimationFrame);
+    lightboxAnimationFrame = null;
+  }
 
-  lightboxAnimationFrame = null;
   lightboxContent.innerHTML = "";
 
   const itemType = item.tagName.toLowerCase();
 
   if (itemType === "img") {
     const image = document.createElement("img");
-
-    image.src = item.src;
     image.alt = item.alt || "";
-
+    image.decoding = "async";
+    image.src = item.currentSrc || item.src;
     lightboxContent.appendChild(image);
   }
 
@@ -322,8 +383,9 @@ function openLightbox(item) {
     video.preload = "auto";
 
     const source = item.querySelector("source");
-
-    video.src = source ? source.src : item.currentSrc || item.src;
+    video.src = source
+      ? source.src || source.dataset.src
+      : item.currentSrc || item.src;
 
     lightboxContent.appendChild(video);
 
@@ -333,8 +395,7 @@ function openLightbox(item) {
     video.addEventListener(
       "loadedmetadata",
       () => {
-        if (!lightboxVideo) return;
-
+        if (lightboxVideo !== video) return;
         video.currentTime = 0;
         playLightboxVideo();
       },
@@ -345,6 +406,8 @@ function openLightbox(item) {
       video.currentTime = 0;
       playLightboxVideo();
     }
+
+    video.load();
   }
 
   lightbox.classList.add("active");
@@ -352,10 +415,12 @@ function openLightbox(item) {
   document.body.classList.add("lightbox-open");
 }
 
-// Play a lightbox video forwards and backwards
-
 function playLightboxVideo() {
-  cancelAnimationFrame(lightboxAnimationFrame);
+  if (!lightboxVideo) return;
+
+  if (lightboxAnimationFrame !== null) {
+    cancelAnimationFrame(lightboxAnimationFrame);
+  }
 
   let lastTime = null;
 
@@ -373,12 +438,9 @@ function playLightboxVideo() {
       return;
     }
 
-    if (lastTime === null) {
-      lastTime = timestamp;
-    }
+    if (lastTime === null) lastTime = timestamp;
 
     const delta = Math.min((timestamp - lastTime) / 1000, 0.05);
-
     lastTime = timestamp;
 
     if (lightboxPlayingForward) {
@@ -386,7 +448,6 @@ function playLightboxVideo() {
 
       if (lightboxVideo.currentTime >= lightboxVideo.duration) {
         lightboxVideo.currentTime = lightboxVideo.duration;
-
         lightboxPlayingForward = false;
         lastTime = null;
       }
@@ -395,7 +456,6 @@ function playLightboxVideo() {
 
       if (lightboxVideo.currentTime <= 0) {
         lightboxVideo.currentTime = 0;
-
         lightboxPlayingForward = true;
         lastTime = null;
       }
@@ -407,18 +467,18 @@ function playLightboxVideo() {
   lightboxAnimationFrame = requestAnimationFrame(animate);
 }
 
-// Close the lightbox
-
 function closeLightbox() {
-  cancelAnimationFrame(lightboxAnimationFrame);
+  if (!lightbox || !lightboxContent) return;
 
-  lightboxAnimationFrame = null;
+  if (lightboxAnimationFrame !== null) {
+    cancelAnimationFrame(lightboxAnimationFrame);
+    lightboxAnimationFrame = null;
+  }
 
   if (lightboxVideo) {
     lightboxVideo.pause();
     lightboxVideo.removeAttribute("src");
     lightboxVideo.load();
-
     lightboxVideo = null;
   }
 
@@ -427,11 +487,9 @@ function closeLightbox() {
 
   lightbox.classList.remove("active");
   lightbox.setAttribute("aria-hidden", "true");
-
   document.body.classList.remove("lightbox-open");
 }
 
-// Close the lightbox with the X button
 if (lightboxClose) {
   lightboxClose.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -439,55 +497,46 @@ if (lightboxClose) {
   });
 }
 
-// Close the lightbox by clicking ANYWHERE inside it
 if (lightbox) {
   lightbox.addEventListener("click", () => {
-    if (lightbox.classList.contains("active")) {
-      closeLightbox();
-    }
+    if (lightbox.classList.contains("active")) closeLightbox();
   });
 }
 
-// Close the lightbox with Escape
 document.addEventListener("keydown", (event) => {
   if (
     event.key === "Escape" &&
     lightbox &&
     lightbox.classList.contains("active")
-  ) {
+  )
     closeLightbox();
-  }
 });
 
-// Keep the gallery open after viewing an image
+/* KEEP THE GALLERY OPEN AFTER VIEWING AN IMAGE */
 
 projects.forEach((project) => {
   const titlePanel = project.querySelector(".title-panel");
   const galleryPanel = project.querySelector(".gallery-panel");
   const aboutPanel = project.querySelector(".about-panel");
 
-  if (!titlePanel || !galleryPanel || !aboutPanel) {
-    return;
-  }
+  if (!titlePanel || !galleryPanel || !aboutPanel) return;
 
   titlePanel.addEventListener("mouseenter", () => {
     galleryPanel.classList.remove("gallery-active");
 
-    if (activeGalleryPanel === galleryPanel) {
-      activeGalleryPanel = null;
-    }
+    if (activeGalleryPanel === galleryPanel) activeGalleryPanel = null;
   });
 
   aboutPanel.addEventListener("mouseenter", () => {
     galleryPanel.classList.remove("gallery-active");
 
-    if (activeGalleryPanel === galleryPanel) {
-      activeGalleryPanel = null;
-    }
+    if (activeGalleryPanel === galleryPanel) activeGalleryPanel = null;
   });
 });
 
-// Contact form email
+/* CONTACT FORM
+   This preserves your current mailto behavior. It opens the visitor's email app.
+*/
 
 const contactForm = document.getElementById("contact-form");
 
@@ -497,11 +546,9 @@ if (contactForm) {
 
     const senderEmail = document.getElementById("email").value;
     const message = document.getElementById("message").value;
-
     const recipient = "emmabossuytclark@gmail.com";
 
     const subject = encodeURIComponent("Portfolio Website Inquiry");
-
     const body = encodeURIComponent(
       `From: ${senderEmail}\n\nMessage:\n${message}`,
     );

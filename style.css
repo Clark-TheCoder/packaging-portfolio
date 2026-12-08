@@ -242,6 +242,7 @@ textarea {
   height: 100%;
   object-fit: cover;
 }
+
 .project-image {
   position: absolute;
   inset: 0;
@@ -856,6 +857,7 @@ textarea {
   .about-panel {
     min-height: 0;
   }
+
   .other-work {
     padding-top: 60px;
     padding-bottom: 90px;
@@ -872,5 +874,96 @@ textarea {
 
   .other-work-grid .gallery-item:hover {
     opacity: 1;
+  }
+}
+
+/* INITIAL PAGE LOADER */
+
+.page-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f2ec;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.55s ease,
+    visibility 0.55s ease;
+}
+
+.page-loader.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader-inner {
+  width: min(260px, 70vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.loader-name {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  margin-bottom: 22px;
+}
+
+.loader-line {
+  width: 100%;
+  height: 1px;
+  overflow: hidden;
+  background: rgba(17, 17, 17, 0.18);
+}
+
+.loader-progress {
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: #111;
+  animation: loader-move 1.1s ease-in-out infinite;
+  transform-origin: left center;
+}
+
+.loader-caption {
+  margin-top: 14px;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: #666;
+}
+
+@keyframes loader-move {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(310%);
+  }
+}
+
+/* Avoid showing an empty image area while a lazy image is loading. */
+
+.gallery-item,
+.hero-img-image,
+.project-image {
+  background-color: rgba(17, 17, 17, 0.035);
+}
+
+/* Respect visitors who prefer reduced motion. */
+
+@media (prefers-reduced-motion: reduce) {
+  .page-loader,
+  .loader-progress {
+    animation: none;
+    transition: none;
+  }
+
+  html {
+    scroll-behavior: auto;
   }
 }
