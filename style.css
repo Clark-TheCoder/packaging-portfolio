@@ -80,7 +80,7 @@ textarea {
 }
 
 .eyebrow {
-  font-size: 11px;
+  font-size: 14px;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   margin-bottom: 25px;
@@ -401,6 +401,32 @@ textarea {
   cursor: pointer;
 
   transition: opacity 0.35s ease;
+}
+
+/* EVARA IMAGE BRIGHTNESS */
+.evara-bright-110 {
+  filter: brightness(110%);
+}
+
+.evara-bright-150 {
+  filter: brightness(150%);
+}
+
+.evara-bright-160 {
+  filter: brightness(160%);
+}
+
+/* KEEP BRIGHTNESS WHEN IMAGES ARE ENLARGED */
+.lightbox img.evara-bright-110 {
+  filter: brightness(110%);
+}
+
+.lightbox img.evara-bright-150 {
+  filter: brightness(150%);
+}
+
+.lightbox img.evara-bright-160 {
+  filter: brightness(160%);
 }
 
 /* SUBTLE HOVER */
@@ -1013,7 +1039,7 @@ textarea {
 .hero-background-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.58);
+  background: rgba(0, 0, 0, 0.832);
   z-index: 1;
   pointer-events: none;
 }

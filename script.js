@@ -195,7 +195,7 @@ function loadNextProjectVideo() {
     activeLayer.classList.add("is-active");
     lastImage = firstSource;
 
-    window.setTimeout(showNextImage, 5500);
+    window.setTimeout(showNextImage, 4000);
   }
 
   startSlideshow();
