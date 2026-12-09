@@ -967,3 +967,136 @@ textarea {
     scroll-behavior: auto;
   }
 }
+
+/* FULL-SCREEN IMAGE HERO */
+
+.hero {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 550px;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  isolation: isolate;
+  background: #111;
+}
+
+.hero-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.hero-background-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.hero-background-image.is-active {
+  opacity: 1;
+}
+
+.hero-background-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.hero-text {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #fff;
+}
+
+.hero-text .eyebrow {
+  margin-bottom: 22px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.hero-text h1 {
+  font-size: clamp(65px, 10vw, 150px);
+  line-height: 0.9;
+  letter-spacing: -0.07em;
+  font-weight: 500;
+  margin-bottom: 25px;
+}
+
+.hero-subtitle {
+  font-size: clamp(15px, 1.5vw, 20px);
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* TRANSPARENT NAVIGATION OVER HERO */
+
+.navbar {
+  background: transparent;
+  color: #fff;
+  transition:
+    background 0.35s ease,
+    color 0.35s ease;
+}
+
+.navbar .menu-button {
+  color: inherit;
+}
+
+.navbar.scrolled {
+  background: rgba(245, 242, 236, 0.97);
+  color: #111;
+}
+
+/* MOBILE HERO */
+
+@media (max-width: 768px) {
+  .hero {
+    height: 100svh;
+    min-height: 550px;
+    padding: 0;
+  }
+
+  .hero-text {
+    padding: 25px;
+  }
+
+  .hero-text h1 {
+    font-size: clamp(60px, 15vw, 100px);
+  }
+
+  .hero-subtitle {
+    font-size: 16px;
+  }
+
+  .navbar .nav-links {
+    color: #111;
+    background: #f5f2ec;
+  }
+
+  .navbar .menu-button {
+    color: inherit;
+  }
+}

@@ -103,6 +103,119 @@ function loadNextProjectVideo() {
   video.load();
 }
 
+/* HERO BACKGROUND SLIDESHOW */
+
+(() => {
+  const hero = document.querySelector(".hero");
+  const layers = Array.from(
+    document.querySelectorAll(".hero-background-image"),
+  );
+
+  if (!hero || layers.length !== 2) return;
+
+  const navbar = document.querySelector(".navbar");
+
+  // Collect images already used throughout the website.
+  const imageSources = [
+    ...new Set(
+      Array.from(document.querySelectorAll(".gallery-item, .project-image"))
+        .map((image) => image.currentSrc || image.src)
+        .filter(Boolean),
+    ),
+  ];
+
+  if (!imageSources.length) return;
+
+  function shuffleImages(images) {
+    const shuffled = [...images];
+
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    return shuffled;
+  }
+
+  let imageDeck = [];
+  let lastImage = "";
+
+  function getNextImage() {
+    if (imageDeck.length === 0) {
+      imageDeck = shuffleImages(imageSources);
+
+      // Avoid showing the same image twice in a row.
+      if (imageDeck.length > 1 && imageDeck[0] === lastImage) {
+        imageDeck.push(imageDeck.shift());
+      }
+    }
+
+    return imageDeck.shift();
+  }
+
+  let activeLayer = layers[0];
+  let nextLayer = layers[1];
+
+  async function showNextImage() {
+    const nextSource = getNextImage();
+
+    nextLayer.classList.remove("is-active");
+    nextLayer.src = nextSource;
+
+    try {
+      await nextLayer.decode();
+    } catch (error) {
+      window.setTimeout(showNextImage, 500);
+      return;
+    }
+
+    nextLayer.classList.add("is-active");
+    activeLayer.classList.remove("is-active");
+
+    lastImage = nextSource;
+
+    [activeLayer, nextLayer] = [nextLayer, activeLayer];
+
+    window.setTimeout(showNextImage, 5500);
+  }
+
+  // Load the first image immediately.
+  async function startSlideshow() {
+    const firstSource = getNextImage();
+
+    activeLayer.src = firstSource;
+
+    try {
+      await activeLayer.decode();
+    } catch (error) {
+      window.setTimeout(showNextImage, 1000);
+      return;
+    }
+
+    activeLayer.classList.add("is-active");
+    lastImage = firstSource;
+
+    window.setTimeout(showNextImage, 5500);
+  }
+
+  startSlideshow();
+
+  // Change navigation appearance after leaving the hero.
+  function updateNavbar() {
+    if (!navbar) return;
+
+    const heroBottom = hero.getBoundingClientRect().bottom;
+
+    navbar.classList.toggle("scrolled", heroBottom <= 70);
+  }
+
+  window.addEventListener("scroll", updateNavbar, {
+    passive: true,
+  });
+
+  updateNavbar();
+})();
+
 projects.forEach((project) => {
   const titlePanel = project.querySelector(".title-panel");
   const video = project.querySelector(".project-video");
