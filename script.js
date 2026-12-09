@@ -1,15 +1,11 @@
+/* PAGE LOADER
+   The loader waits for the document and the hero image, not the entire gallery.
+   Gallery images are lazy-loaded, so waiting for all of them would defeat the purpose.
+*/
+
 (() => {
   const loader = document.getElementById("page-loader");
-
-  function signalLoaderHidden() {
-    document.documentElement.dataset.loaderHidden = "true";
-    document.dispatchEvent(new Event("portfolioLoaderHidden"));
-  }
-
-  if (!loader) {
-    signalLoaderHidden();
-    return;
-  }
+  if (!loader) return;
 
   const startedAt = performance.now();
   const minimumDisplayTime = 450;
@@ -26,7 +22,6 @@
     window.setTimeout(() => {
       loader.classList.add("is-hidden");
       loader.setAttribute("aria-hidden", "true");
-      signalLoaderHidden();
 
       window.setTimeout(() => {
         loader.remove();
@@ -37,7 +32,12 @@
   function waitForHeroImage() {
     const heroImage = document.querySelector(".hero-img-image");
 
-    if (!heroImage || heroImage.complete) {
+    if (!heroImage) {
+      hideLoader();
+      return;
+    }
+
+    if (heroImage.complete) {
       hideLoader();
       return;
     }
@@ -54,16 +54,15 @@
     waitForHeroImage();
   }
 
+  // Never leave the visitor staring at the loader if an image is unusually slow.
   window.setTimeout(hideLoader, maximumDisplayTime);
 })();
 
 /* PROJECT TITLE VIDEOS
-   All project videos begin loading immediately after the loading screen disappears.
-   Videos only play when hovered over.
+   Videos are not requested until the visitor hovers over a title panel.
 */
 
 const projects = document.querySelectorAll(".project");
-const projectVideoLoaders = [];
 
 projects.forEach((project) => {
   const titlePanel = project.querySelector(".title-panel");
@@ -101,27 +100,20 @@ projects.forEach((project) => {
     if (!source) return;
 
     const deferredSource = source.dataset.src;
-
     if (deferredSource) {
-      video.preload = "auto";
       source.src = deferredSource;
       delete source.dataset.src;
-      loaded = true;
-      video.load();
-    } else if (source.src || video.currentSrc) {
-      loaded = true;
     }
-  }
 
-  // Save each video loader so all videos can be loaded together.
-  projectVideoLoaders.push(loadVideo);
+    loaded = true;
+    video.load();
+  }
 
   function stopReverse() {
     if (reverseFrame !== null) {
       cancelAnimationFrame(reverseFrame);
       reverseFrame = null;
     }
-
     reverseLastTime = null;
   }
 
@@ -155,7 +147,9 @@ projects.forEach((project) => {
     const playPromise = video.play();
 
     if (playPromise !== undefined) {
-      playPromise.catch(() => startManualForward());
+      playPromise.catch(() => {
+        startManualForward();
+      });
     }
   }
 
@@ -208,7 +202,6 @@ projects.forEach((project) => {
     stopForward();
     reversing = true;
     stopReverse();
-
     reverseFrame = requestAnimationFrame(reverseVideo);
   }
 
@@ -270,19 +263,17 @@ projects.forEach((project) => {
   titlePanel.addEventListener("mouseenter", () => {
     hovering = true;
     reversing = false;
+
     stopReverse();
     hideTitle();
-
-    // Fallback in case the video has not finished loading yet.
     loadVideo();
 
     if (
       video.readyState >= 2 &&
       Number.isFinite(video.duration) &&
       video.duration > 0
-    ) {
+    )
       startForward();
-    }
   });
 
   titlePanel.addEventListener("mouseleave", () => {
@@ -291,7 +282,6 @@ projects.forEach((project) => {
 
     stopReverse();
     stopForward();
-
     video.pause();
     showTitle();
 
@@ -299,22 +289,28 @@ projects.forEach((project) => {
       video.currentTime = 0;
     } catch (error) {}
   });
+
+  // Touch devices do not have hover. Load the title video shortly before
+  // its project scrolls into view so the panel still has a visual on mobile.
+  if (
+    window.matchMedia("(hover: none)").matches &&
+    "IntersectionObserver" in window
+  ) {
+    const videoObserver = new IntersectionObserver(
+      (entries, observer) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            loadVideo();
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: "200px 0px" },
+    );
+
+    videoObserver.observe(titlePanel);
+  }
 });
-
-// Load every project video immediately after the loading screen disappears.
-
-function loadAllProjectVideos() {
-  projectVideoLoaders.forEach((loadVideo) => loadVideo());
-}
-
-document.addEventListener("portfolioLoaderHidden", loadAllProjectVideos, {
-  once: true,
-});
-
-// Also works if there is no loading screen.
-if (document.documentElement.dataset.loaderHidden === "true") {
-  loadAllProjectVideos();
-}
 
 /* MOBILE NAVIGATION */
 
@@ -375,7 +371,6 @@ function openLightbox(item) {
     image.alt = item.alt || "";
     image.decoding = "async";
     image.src = item.currentSrc || item.src;
-
     lightboxContent.appendChild(image);
   }
 
@@ -388,7 +383,6 @@ function openLightbox(item) {
     video.preload = "auto";
 
     const source = item.querySelector("source");
-
     video.src = source
       ? source.src || source.dataset.src
       : item.currentSrc || item.src;
@@ -402,7 +396,6 @@ function openLightbox(item) {
       "loadedmetadata",
       () => {
         if (lightboxVideo !== video) return;
-
         video.currentTime = 0;
         playLightboxVideo();
       },
@@ -506,9 +499,7 @@ if (lightboxClose) {
 
 if (lightbox) {
   lightbox.addEventListener("click", () => {
-    if (lightbox.classList.contains("active")) {
-      closeLightbox();
-    }
+    if (lightbox.classList.contains("active")) closeLightbox();
   });
 }
 
@@ -517,9 +508,8 @@ document.addEventListener("keydown", (event) => {
     event.key === "Escape" &&
     lightbox &&
     lightbox.classList.contains("active")
-  ) {
+  )
     closeLightbox();
-  }
 });
 
 /* KEEP THE GALLERY OPEN AFTER VIEWING AN IMAGE */
@@ -534,21 +524,19 @@ projects.forEach((project) => {
   titlePanel.addEventListener("mouseenter", () => {
     galleryPanel.classList.remove("gallery-active");
 
-    if (activeGalleryPanel === galleryPanel) {
-      activeGalleryPanel = null;
-    }
+    if (activeGalleryPanel === galleryPanel) activeGalleryPanel = null;
   });
 
   aboutPanel.addEventListener("mouseenter", () => {
     galleryPanel.classList.remove("gallery-active");
 
-    if (activeGalleryPanel === galleryPanel) {
-      activeGalleryPanel = null;
-    }
+    if (activeGalleryPanel === galleryPanel) activeGalleryPanel = null;
   });
 });
 
-/* CONTACT FORM */
+/* CONTACT FORM
+   This preserves your current mailto behavior. It opens the visitor's email app.
+*/
 
 const contactForm = document.getElementById("contact-form");
 
