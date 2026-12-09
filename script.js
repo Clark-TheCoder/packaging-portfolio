@@ -1,11 +1,15 @@
-/* PAGE LOADER
-   The loader waits for the document and the hero image, not the entire gallery.
-   Gallery images are lazy-loaded, so waiting for all of them would defeat the purpose.
-*/
-
 (() => {
   const loader = document.getElementById("page-loader");
-  if (!loader) return;
+
+  function signalLoaderHidden() {
+    document.documentElement.dataset.loaderHidden = "true";
+    document.dispatchEvent(new Event("portfolioLoaderHidden"));
+  }
+
+  if (!loader) {
+    signalLoaderHidden();
+    return;
+  }
 
   const startedAt = performance.now();
   const minimumDisplayTime = 450;
@@ -22,6 +26,7 @@
     window.setTimeout(() => {
       loader.classList.add("is-hidden");
       loader.setAttribute("aria-hidden", "true");
+      signalLoaderHidden();
 
       window.setTimeout(() => {
         loader.remove();
@@ -32,12 +37,7 @@
   function waitForHeroImage() {
     const heroImage = document.querySelector(".hero-img-image");
 
-    if (!heroImage) {
-      hideLoader();
-      return;
-    }
-
-    if (heroImage.complete) {
+    if (!heroImage || heroImage.complete) {
       hideLoader();
       return;
     }
@@ -58,11 +58,12 @@
 })();
 
 /* PROJECT TITLE VIDEOS
-   Load each video shortly before its project panel enters the viewport.
-   Scrolling loads/buffers the video; hovering is the only thing that plays it.
+   All project videos begin loading immediately after the loading screen disappears.
+   Videos only play when hovered over.
 */
 
 const projects = document.querySelectorAll(".project");
+const projectVideoLoaders = [];
 
 projects.forEach((project) => {
   const titlePanel = project.querySelector(".title-panel");
@@ -112,11 +113,15 @@ projects.forEach((project) => {
     }
   }
 
+  // Save each video loader so all videos can be loaded together.
+  projectVideoLoaders.push(loadVideo);
+
   function stopReverse() {
     if (reverseFrame !== null) {
       cancelAnimationFrame(reverseFrame);
       reverseFrame = null;
     }
+
     reverseLastTime = null;
   }
 
@@ -268,6 +273,7 @@ projects.forEach((project) => {
     stopReverse();
     hideTitle();
 
+    // Fallback in case the video has not finished loading yet.
     loadVideo();
 
     if (
@@ -293,30 +299,22 @@ projects.forEach((project) => {
       video.currentTime = 0;
     } catch (error) {}
   });
-
-  // Load videos 1000px before their panels enter the viewport.
-  // This does not start playback.
-  if ("IntersectionObserver" in window) {
-    const videoObserver = new IntersectionObserver(
-      (entries, observer) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            loadVideo();
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      {
-        rootMargin: "1000px 0px",
-        threshold: 0,
-      },
-    );
-
-    videoObserver.observe(titlePanel);
-  } else {
-    loadVideo();
-  }
 });
+
+// Load every project video immediately after the loading screen disappears.
+
+function loadAllProjectVideos() {
+  projectVideoLoaders.forEach((loadVideo) => loadVideo());
+}
+
+document.addEventListener("portfolioLoaderHidden", loadAllProjectVideos, {
+  once: true,
+});
+
+// Also works if there is no loading screen.
+if (document.documentElement.dataset.loaderHidden === "true") {
+  loadAllProjectVideos();
+}
 
 /* MOBILE NAVIGATION */
 
@@ -550,9 +548,7 @@ projects.forEach((project) => {
   });
 });
 
-/* CONTACT FORM
-   This preserves your current mailto behavior. It opens the visitor's email app.
-*/
+/* CONTACT FORM */
 
 const contactForm = document.getElementById("contact-form");
 
