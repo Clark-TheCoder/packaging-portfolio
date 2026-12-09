@@ -1,8 +1,3 @@
-/* PAGE LOADER
-   The loader waits for the document and the hero image, not the entire gallery.
-   Gallery images are lazy-loaded, so waiting for all of them would defeat the purpose.
-*/
-
 (() => {
   const loader = document.getElementById("page-loader");
   if (!loader) return;
@@ -32,12 +27,7 @@
   function waitForHeroImage() {
     const heroImage = document.querySelector(".hero-img-image");
 
-    if (!heroImage) {
-      hideLoader();
-      return;
-    }
-
-    if (heroImage.complete) {
+    if (!heroImage || heroImage.complete) {
       hideLoader();
       return;
     }
@@ -54,15 +44,64 @@
     waitForHeroImage();
   }
 
-  // Never leave the visitor staring at the loader if an image is unusually slow.
   window.setTimeout(hideLoader, maximumDisplayTime);
 })();
 
-/* PROJECT TITLE VIDEOS
-   Videos are not requested until the visitor hovers over a title panel.
-*/
+/* PROJECT TITLE VIDEOS */
 
 const projects = document.querySelectorAll(".project");
+const projectVideos = Array.from(document.querySelectorAll(".project-video"));
+
+let videoQueueIndex = 0;
+
+function loadNextProjectVideo() {
+  if (videoQueueIndex >= projectVideos.length) return;
+
+  const video = projectVideos[videoQueueIndex];
+  const source = video.querySelector("source");
+
+  if (!source) {
+    videoQueueIndex++;
+    loadNextProjectVideo();
+    return;
+  }
+
+  const videoSource = source.dataset.src;
+
+  if (!videoSource) {
+    videoQueueIndex++;
+    loadNextProjectVideo();
+    return;
+  }
+
+  video.muted = true;
+  video.defaultMuted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+
+  source.src = videoSource;
+  delete source.dataset.src;
+
+  video.addEventListener(
+    "canplaythrough",
+    () => {
+      videoQueueIndex++;
+      loadNextProjectVideo();
+    },
+    { once: true },
+  );
+
+  video.addEventListener(
+    "error",
+    () => {
+      videoQueueIndex++;
+      loadNextProjectVideo();
+    },
+    { once: true },
+  );
+
+  video.load();
+}
 
 projects.forEach((project) => {
   const titlePanel = project.querySelector(".title-panel");
@@ -75,13 +114,11 @@ projects.forEach((project) => {
   let reversing = false;
   let reverseFrame = null;
   let reverseLastTime = null;
-  let loaded = false;
   let forwardFrame = null;
 
   video.muted = true;
   video.defaultMuted = true;
   video.playsInline = true;
-  video.preload = "none";
   video.setAttribute("muted", "");
   video.setAttribute("playsinline", "");
 
@@ -93,27 +130,12 @@ projects.forEach((project) => {
     if (titleContent) titleContent.style.opacity = "1";
   }
 
-  function loadVideo() {
-    if (loaded) return;
-
-    const source = video.querySelector("source");
-    if (!source) return;
-
-    const deferredSource = source.dataset.src;
-    if (deferredSource) {
-      source.src = deferredSource;
-      delete source.dataset.src;
-    }
-
-    loaded = true;
-    video.load();
-  }
-
   function stopReverse() {
     if (reverseFrame !== null) {
       cancelAnimationFrame(reverseFrame);
       reverseFrame = null;
     }
+
     reverseLastTime = null;
   }
 
@@ -131,8 +153,9 @@ projects.forEach((project) => {
       video.readyState < 2 ||
       !Number.isFinite(video.duration) ||
       video.duration <= 0
-    )
+    ) {
       return;
+    }
 
     if (video.currentTime >= video.duration - 0.05) {
       startReverse();
@@ -202,6 +225,7 @@ projects.forEach((project) => {
     stopForward();
     reversing = true;
     stopReverse();
+
     reverseFrame = requestAnimationFrame(reverseVideo);
   }
 
@@ -256,24 +280,20 @@ projects.forEach((project) => {
     if (hovering) startReverse();
   });
 
-  video.addEventListener("error", () => {
-    loaded = false;
-  });
-
   titlePanel.addEventListener("mouseenter", () => {
     hovering = true;
     reversing = false;
 
     stopReverse();
     hideTitle();
-    loadVideo();
 
     if (
       video.readyState >= 2 &&
       Number.isFinite(video.duration) &&
       video.duration > 0
-    )
+    ) {
       startForward();
+    }
   });
 
   titlePanel.addEventListener("mouseleave", () => {
@@ -289,28 +309,9 @@ projects.forEach((project) => {
       video.currentTime = 0;
     } catch (error) {}
   });
-
-  // Touch devices do not have hover. Load the title video shortly before
-  // its project scrolls into view so the panel still has a visual on mobile.
-  if (
-    window.matchMedia("(hover: none)").matches &&
-    "IntersectionObserver" in window
-  ) {
-    const videoObserver = new IntersectionObserver(
-      (entries, observer) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            loadVideo();
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { rootMargin: "200px 0px" },
-    );
-
-    videoObserver.observe(titlePanel);
-  }
 });
+
+loadNextProjectVideo();
 
 /* MOBILE NAVIGATION */
 
@@ -383,6 +384,7 @@ function openLightbox(item) {
     video.preload = "auto";
 
     const source = item.querySelector("source");
+
     video.src = source
       ? source.src || source.dataset.src
       : item.currentSrc || item.src;
@@ -508,8 +510,9 @@ document.addEventListener("keydown", (event) => {
     event.key === "Escape" &&
     lightbox &&
     lightbox.classList.contains("active")
-  )
+  ) {
     closeLightbox();
+  }
 });
 
 /* KEEP THE GALLERY OPEN AFTER VIEWING AN IMAGE */
@@ -534,9 +537,7 @@ projects.forEach((project) => {
   });
 });
 
-/* CONTACT FORM
-   This preserves your current mailto behavior. It opens the visitor's email app.
-*/
+/* CONTACT FORM */
 
 const contactForm = document.getElementById("contact-form");
 
