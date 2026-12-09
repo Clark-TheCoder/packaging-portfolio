@@ -54,12 +54,12 @@
     waitForHeroImage();
   }
 
-  // Never leave the visitor staring at the loader if an image is unusually slow.
   window.setTimeout(hideLoader, maximumDisplayTime);
 })();
 
 /* PROJECT TITLE VIDEOS
-   Videos are not requested until the visitor hovers over a title panel.
+   Load each video shortly before its project panel enters the viewport.
+   Scrolling loads/buffers the video; hovering is the only thing that plays it.
 */
 
 const projects = document.querySelectorAll(".project");
@@ -100,13 +100,16 @@ projects.forEach((project) => {
     if (!source) return;
 
     const deferredSource = source.dataset.src;
+
     if (deferredSource) {
+      video.preload = "auto";
       source.src = deferredSource;
       delete source.dataset.src;
+      loaded = true;
+      video.load();
+    } else if (source.src || video.currentSrc) {
+      loaded = true;
     }
-
-    loaded = true;
-    video.load();
   }
 
   function stopReverse() {
@@ -147,9 +150,7 @@ projects.forEach((project) => {
     const playPromise = video.play();
 
     if (playPromise !== undefined) {
-      playPromise.catch(() => {
-        startManualForward();
-      });
+      playPromise.catch(() => startManualForward());
     }
   }
 
@@ -202,6 +203,7 @@ projects.forEach((project) => {
     stopForward();
     reversing = true;
     stopReverse();
+
     reverseFrame = requestAnimationFrame(reverseVideo);
   }
 
@@ -263,17 +265,18 @@ projects.forEach((project) => {
   titlePanel.addEventListener("mouseenter", () => {
     hovering = true;
     reversing = false;
-
     stopReverse();
     hideTitle();
+
     loadVideo();
 
     if (
       video.readyState >= 2 &&
       Number.isFinite(video.duration) &&
       video.duration > 0
-    )
+    ) {
       startForward();
+    }
   });
 
   titlePanel.addEventListener("mouseleave", () => {
@@ -282,6 +285,7 @@ projects.forEach((project) => {
 
     stopReverse();
     stopForward();
+
     video.pause();
     showTitle();
 
@@ -290,12 +294,9 @@ projects.forEach((project) => {
     } catch (error) {}
   });
 
-  // Touch devices do not have hover. Load the title video shortly before
-  // its project scrolls into view so the panel still has a visual on mobile.
-  if (
-    window.matchMedia("(hover: none)").matches &&
-    "IntersectionObserver" in window
-  ) {
+  // Load videos 1000px before their panels enter the viewport.
+  // This does not start playback.
+  if ("IntersectionObserver" in window) {
     const videoObserver = new IntersectionObserver(
       (entries, observer) => {
         entries.forEach((entry) => {
@@ -305,10 +306,15 @@ projects.forEach((project) => {
           }
         });
       },
-      { rootMargin: "200px 0px" },
+      {
+        rootMargin: "1000px 0px",
+        threshold: 0,
+      },
     );
 
     videoObserver.observe(titlePanel);
+  } else {
+    loadVideo();
   }
 });
 
@@ -371,6 +377,7 @@ function openLightbox(item) {
     image.alt = item.alt || "";
     image.decoding = "async";
     image.src = item.currentSrc || item.src;
+
     lightboxContent.appendChild(image);
   }
 
@@ -383,6 +390,7 @@ function openLightbox(item) {
     video.preload = "auto";
 
     const source = item.querySelector("source");
+
     video.src = source
       ? source.src || source.dataset.src
       : item.currentSrc || item.src;
@@ -396,6 +404,7 @@ function openLightbox(item) {
       "loadedmetadata",
       () => {
         if (lightboxVideo !== video) return;
+
         video.currentTime = 0;
         playLightboxVideo();
       },
@@ -499,7 +508,9 @@ if (lightboxClose) {
 
 if (lightbox) {
   lightbox.addEventListener("click", () => {
-    if (lightbox.classList.contains("active")) closeLightbox();
+    if (lightbox.classList.contains("active")) {
+      closeLightbox();
+    }
   });
 }
 
@@ -508,8 +519,9 @@ document.addEventListener("keydown", (event) => {
     event.key === "Escape" &&
     lightbox &&
     lightbox.classList.contains("active")
-  )
+  ) {
     closeLightbox();
+  }
 });
 
 /* KEEP THE GALLERY OPEN AFTER VIEWING AN IMAGE */
@@ -524,13 +536,17 @@ projects.forEach((project) => {
   titlePanel.addEventListener("mouseenter", () => {
     galleryPanel.classList.remove("gallery-active");
 
-    if (activeGalleryPanel === galleryPanel) activeGalleryPanel = null;
+    if (activeGalleryPanel === galleryPanel) {
+      activeGalleryPanel = null;
+    }
   });
 
   aboutPanel.addEventListener("mouseenter", () => {
     galleryPanel.classList.remove("gallery-active");
 
-    if (activeGalleryPanel === galleryPanel) activeGalleryPanel = null;
+    if (activeGalleryPanel === galleryPanel) {
+      activeGalleryPanel = null;
+    }
   });
 });
 
